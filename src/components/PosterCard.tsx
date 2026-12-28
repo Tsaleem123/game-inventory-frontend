@@ -1,4 +1,3 @@
-import React from 'react';
 import { Box, Typography, IconButton, Chip, Tooltip } from '@mui/material';
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import StarIcon from '@mui/icons-material/Star';
@@ -22,7 +21,7 @@ export const POSTER_WIDTH = 150;
  * Shows the cover art, name, release year and an overall score, plus a quick
  * "add to my list" action that mirrors the behaviour of the search results.
  */
-const PosterCard: React.FC<Props> = ({ game, rank, onAdd }) => {
+const PosterCard = ({ game, rank, onAdd }: Props) => {
   const score =
     game.total_rating != null
       ? Math.round(game.total_rating)

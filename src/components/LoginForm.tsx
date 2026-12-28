@@ -14,7 +14,7 @@ interface Props {
   onLoginAttempt?: () => void; // Callback fired when login attempt starts
 }
 
-const LoginForm: React.FC<Props> = ({ onLoginSuccess, onLoginAttempt }) => {
+const LoginForm = ({ onLoginSuccess, onLoginAttempt }: Props) => {
   // Form state to track email and password inputs
   const [form, setForm] = useState({ email: '', password: '' });
   

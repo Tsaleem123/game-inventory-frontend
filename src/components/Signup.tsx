@@ -40,7 +40,7 @@ const VALIDATION_RULES = {
 }
 
 // Signup form component
-const Signup: React.FC<SignupProps> = ({ onSignupSuccess, onback }) => {
+const Signup = ({ onSignupSuccess, onback }: SignupProps) => {
   // Form state
   const [formData, setFormData] = useState({
     email: '',

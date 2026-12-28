@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import GameCarousel from './GameCarousel';
 import { getCategoryGames, type Category } from '../api/explore';
 import type { Game } from '../types/Game';
@@ -13,7 +13,7 @@ interface Props {
  * Each row fetches its own games lazily, so adding more rows via "Load more"
  * doesn't block the rest of the page.
  */
-const CategoryRow: React.FC<Props> = ({ category, onAdd }) => {
+const CategoryRow = ({ category, onAdd }: Props) => {
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
 

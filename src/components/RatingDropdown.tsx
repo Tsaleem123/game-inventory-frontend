@@ -1,4 +1,3 @@
-import React from 'react'
 import { FormControl, InputLabel, MenuItem, Select } from '@mui/material'
 
 /**
@@ -18,7 +17,7 @@ interface RatingDropdownProps {
  * Provides a 1-10 rating scale in a Material UI Select component
  * Features outlined styling, compact size, and proper accessibility labels
  */
-const RatingDropdown: React.FC<RatingDropdownProps> = ({ value, onChange, labelId }) => {
+const RatingDropdown = ({ value, onChange, labelId }: RatingDropdownProps) => {
   return (
     <FormControl variant="outlined" size="small" sx={{ minWidth: 120, mr: 2 }}>
       {/* Label for the dropdown */}

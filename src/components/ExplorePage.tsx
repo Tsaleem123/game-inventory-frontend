@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Box,
   Container,
@@ -28,7 +28,7 @@ const keyOf = (c: Category) => `${c.type}-${c.id}`;
  * category carousels the user has chosen. Users pick which categories appear
  * via the "Select categories" dialog.
  */
-const ExplorePage: React.FC = () => {
+const ExplorePage = () => {
   const navigate = useNavigate();
   const notify = useNotify();
 

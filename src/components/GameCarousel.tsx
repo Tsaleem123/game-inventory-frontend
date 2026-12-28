@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Box, Typography, IconButton, CircularProgress } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -23,14 +23,14 @@ const SCROLL_STEP = (POSTER_WIDTH + GAP) * 3; // scroll ~3 cards per arrow click
  * A horizontally-scrolling row of poster cards with arrow controls.
  * Optionally auto-advances (for the featured Top 10 row) and shows rank badges.
  */
-const GameCarousel: React.FC<Props> = ({
+const GameCarousel = ({
   title,
   games,
   loading = false,
   onAdd,
   showRank = false,
   autoPlay = false,
-}) => {
+}: Props) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);

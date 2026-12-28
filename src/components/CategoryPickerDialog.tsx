@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -37,13 +37,13 @@ const whiteOutlineSx = {
  * the Explore page. Selection is held in local temp state and only committed
  * when "Apply" is pressed, so cancelling discards changes.
  */
-const CategoryPickerDialog: React.FC<Props> = ({
+const CategoryPickerDialog = ({
   open,
   categories,
   selectedKeys,
   onClose,
   onApply,
-}) => {
+}: Props) => {
   const [temp, setTemp] = useState<string[]>(selectedKeys);
 
   // Re-seed the working selection every time the dialog opens.

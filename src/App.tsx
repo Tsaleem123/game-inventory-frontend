@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Container, Button, Box } from '@mui/material'
 import GameSearch from './components/GameSearch'
 import { getToken, clearToken } from './auth/session'
@@ -8,7 +8,7 @@ import { useNotify } from './notifications/useNotify'
  * Main App component that serves as the primary game search page
  * Provides navigation controls and houses the game search functionality
  */
-const App: React.FC = () => {
+const App = () => {
   const notify = useNotify()
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false)
 

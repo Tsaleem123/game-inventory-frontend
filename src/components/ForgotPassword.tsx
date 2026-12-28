@@ -20,7 +20,7 @@ interface ForgotPasswordProps {
  * by providing their email address. Displays success/error messages and
  * provides navigation back to the login screen.
  */
-const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onback }) => {
+const ForgotPassword = ({ onback }: ForgotPasswordProps) => {
   // State for storing the user's email input
   const [email, setEmail] = useState('');
 

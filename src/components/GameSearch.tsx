@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Box,
   CircularProgress,
@@ -60,7 +60,7 @@ const dropdownMenuProps = {
 
 type SearchMode = 'category' | 'name';
 
-const GameSearch: React.FC = () => {
+const GameSearch = () => {
   const notify = useNotify();
   const [mode, setMode]                = useState<SearchMode>('category');
   const [query, setQuery]              = useState('');

@@ -18,7 +18,7 @@ interface Props {
  * Provides navigation between pages with outlined styling and custom CSS class
  * Automatically hides when there's only one page or no pages
  */
-const Pager: React.FC<Props> = ({ page, pageCount, onChange }) => {
+const Pager = ({ page, pageCount, onChange }: Props) => {
   // Don't render pagination if there's only one page or no pages
   if (pageCount <= 1) return null;
 

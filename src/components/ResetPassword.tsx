@@ -24,7 +24,7 @@ interface Props {
  * Validates password requirements, confirms password match,
  * and handles the password reset API call with proper error handling
  */
-const ResetPassword: React.FC<Props> = ({ email, token, onDone }) => {
+const ResetPassword = ({ email, token, onDone }: Props) => {
   // State for new password input
   const [newPass, setNewPass] = useState('');
 
@@ -156,7 +156,7 @@ export default ResetPassword;
  * Shown instead of the reset form when the link is missing parts, has expired,
  * or was already used. Offers a one-click way to request a fresh link.
  */
-export const ResetLinkInvalid: React.FC<{ expired?: boolean }> = ({ expired }) => (
+export const ResetLinkInvalid = ({ expired }: { expired?: boolean }) => (
   <Box sx={{ maxWidth: { xs: '90%', sm: 400, md: 500 }, mx: 'auto', mt: 6, textAlign: 'center', px: { xs: 2, sm: 0 } }}>
     <Typography variant="h5" gutterBottom>
       {expired ? 'This reset link has expired' : 'Invalid reset link'}

@@ -11,7 +11,7 @@ interface Props {
  * A styled Material UI TextField used for typing search queries.
  * Uses a custom CSS class to apply dark theme styling.
  */
-const SearchBar: React.FC<Props> = ({ value, onChange }) => (
+const SearchBar = ({ value, onChange }: Props) => (
   <TextField
     sx={{
       maxWidth: { xs: '100%', sm: '80%', md: '60%' },

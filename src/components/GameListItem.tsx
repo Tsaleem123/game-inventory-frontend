@@ -1,5 +1,4 @@
 // GameListItem.tsx
-import React from 'react';
 import {
   ListItem, ListItemAvatar, Avatar,
    IconButton, Chip,
@@ -21,7 +20,7 @@ const toScreenshotUrl = (url: string) =>
 const toCoverUrl = (url: string) =>
   `https:${url.replace('t_thumb', 't_cover_big')}`;
 
-const GameListItem: React.FC<Props> = ({ game, onAdd }) => {
+const GameListItem = ({ game, onAdd }: Props) => {
   const userScore = game.rating != null
     ? Math.round(game.rating) : null;
   const criticScore = game.aggregated_rating != null

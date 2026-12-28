@@ -24,7 +24,7 @@ const statusOptions = ['To be played', 'In Progress', 'Dropped', 'Finished'];
  * @param onChange - Handler function for status changes
  * @returns JSX element containing the status dropdown
  */
-const StatusDropdown: React.FC<StatusDropdownProps> = ({ value, onChange }) => {
+const StatusDropdown = ({ value, onChange }: StatusDropdownProps) => {
   return (
     <TextField
     

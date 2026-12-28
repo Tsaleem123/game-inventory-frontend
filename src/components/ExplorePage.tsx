@@ -15,6 +15,7 @@ import { getPopularGames, getAllCategories, type Category } from '../api/explore
 import { addToUserList } from '../api/userGames';
 import type { Game } from '../types/Game';
 import { getToken, clearToken } from '../auth/session';
+import { useNotify } from '../notifications/useNotify';
 
 /** How many categories are shown by default before the user customizes them. */
 const DEFAULT_VISIBLE = 8;
@@ -29,6 +30,7 @@ const keyOf = (c: Category) => `${c.type}-${c.id}`;
  */
 const ExplorePage: React.FC = () => {
   const navigate = useNavigate();
+  const notify = useNotify();
 
   const [popular, setPopular] = useState<Game[]>([]);
   const [popularLoading, setPopularLoading] = useState(true);
@@ -90,14 +92,14 @@ const ExplorePage: React.FC = () => {
   const handleAdd = async (game: Game) => {
     const token = getToken();
     if (!token) {
-      alert('Please log in to add games to your list.');
+      notify('Please log in to add games to your list.', 'info');
       return;
     }
     try {
       await addToUserList(token, game.id, 'to be played', 0);
-      alert(`${game.name} added to your list!`);
+      notify(`${game.name} added to your list!`, 'success');
     } catch {
-      alert('Failed to add game. It might already be in your list.');
+      notify('Failed to add game. It might already be in your list.', 'error');
     }
   };
 
@@ -126,7 +128,7 @@ const ExplorePage: React.FC = () => {
           size="small"
           onClick={() => {
             if (!getToken()) {
-              alert('Please log in to view your saved games.');
+              notify('Please log in to view your saved games.', 'info');
             } else {
               navigate({ to: '/my-games' });
             }

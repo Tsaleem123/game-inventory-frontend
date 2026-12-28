@@ -16,6 +16,7 @@ import { searchGames } from '../api/searchGames';
 import { addToUserList } from '../api/userGames';
 import type { Game } from '../types/Game';
 import { getToken } from '../auth/session';
+import { useNotify } from '../notifications/useNotify';
 
 const pageSize = 10;
 
@@ -60,6 +61,7 @@ const dropdownMenuProps = {
 type SearchMode = 'category' | 'name';
 
 const GameSearch: React.FC = () => {
+  const notify = useNotify();
   const [mode, setMode]                = useState<SearchMode>('category');
   const [query, setQuery]              = useState('');
   const [debouncedQuery, setDebounced] = useState('');
@@ -107,12 +109,12 @@ const GameSearch: React.FC = () => {
 
   const handleAddGame = async (game: Game) => {
     const token = getToken();
-    if (!token) { alert('Please log in to add games to your list.'); return; }
+    if (!token) { notify('Please log in to add games to your list.', 'info'); return; }
     try {
       await addToUserList(token, game.id, 'to be played', 0);
-      alert(`${game.name} added to your list!`);
+      notify(`${game.name} added to your list!`, 'success');
     } catch {
-      alert('Failed to add game. It might already be in your list.');
+      notify('Failed to add game. It might already be in your list.', 'error');
     }
   };
 

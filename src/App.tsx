@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react'
 import { Container, Button, Box } from '@mui/material'
 import GameSearch from './components/GameSearch'
 import { getToken, clearToken } from './auth/session'
+import { useNotify } from './notifications/useNotify'
 
 /**
  * Main App component that serves as the primary game search page
  * Provides navigation controls and houses the game search functionality
  */
 const App: React.FC = () => {
+  const notify = useNotify()
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false)
 
   useEffect(() => {
@@ -37,7 +39,7 @@ const App: React.FC = () => {
   const handleViewGamesClick = () => {
     const token = getToken()
     if (!token) {
-      alert('Please log in to view your saved games.')
+      notify('Please log in to view your saved games.', 'info')
     } else {
       window.location.href = '/my-games'
     }

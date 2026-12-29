@@ -44,6 +44,19 @@ export async function forgotPassword(data: EmailOnly): Promise<string> {
   return res.data.message
 }
 
+// — VERIFY RESET LINK —
+// Checks whether a reset link still works, without using it up
+export async function verifyResetToken(data: {
+  email: string
+  token: string
+}): Promise<boolean> {
+  const res = await axios.post<{ valid: boolean }>(
+    `${API_BASE}/verify-reset-token`,
+    data
+  )
+  return res.data.valid
+}
+
 // — RESET PASSWORD —
 // Sends a request to reset the password using a token from email
 export async function resetPassword(data: {

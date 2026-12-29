@@ -70,8 +70,6 @@ const resetRoute = createRoute({
     const email = params.get('email') || '';
     const token = params.get('token') || '';
 
-    // The backend sends expired / already-used links here with ?expired=1
-    if (params.get('expired')) return <ResetLinkInvalid expired />;
     if (!email || !token) return <ResetLinkInvalid />;
 
     return (

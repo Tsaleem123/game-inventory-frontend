@@ -6,3 +6,8 @@ export function getErrorMessage(err: unknown, fallback: string): string {
   const data = err.response?.data;
   return data?.message || data?.errors?.join?.(' ') || fallback;
 }
+
+/** The machine-readable error code from the API, if it sent one. */
+export function getErrorCode(err: unknown): string | undefined {
+  return axios.isAxiosError(err) ? err.response?.data?.code : undefined;
+}

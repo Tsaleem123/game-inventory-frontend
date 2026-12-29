@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Alert, Box, Button, TextField, Typography } from '@mui/material';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
+import { Alert, Button, TextField } from '@mui/material';
 import AuthCard from './AuthCard';
+import PasswordChecklist from './PasswordChecklist';
 import PasswordField from './PasswordField';
 import { registerUser } from '../api/auth';
 import { getErrorMessage } from '../utils/errors';
+import { isPasswordValid } from '../utils/password';
 
 interface Props {
   /** Runs shortly after a successful signup. */
@@ -15,15 +15,6 @@ interface Props {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Each rule is shown in the checklist and ticks off as the user types. */
-const PASSWORD_RULES = [
-  { label: 'At least 6 characters', test: (p: string) => p.length >= 6 },
-  { label: '1 uppercase letter', test: (p: string) => /[A-Z]/.test(p) },
-  { label: '1 lowercase letter', test: (p: string) => /[a-z]/.test(p) },
-  { label: '1 number', test: (p: string) => /\d/.test(p) },
-  { label: '1 special character', test: (p: string) => /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(p) },
-];
 
 const Signup = ({ onSignupSuccess, onback }: Props) => {
   const [email, setEmail] = useState('');
@@ -35,7 +26,7 @@ const Signup = ({ onSignupSuccess, onback }: Props) => {
   const [submitting, setSubmitting] = useState(false);
 
   const emailValid = EMAIL_PATTERN.test(email);
-  const passwordValid = PASSWORD_RULES.every((rule) => rule.test(password));
+  const passwordValid = isPasswordValid(password);
   const showEmailError = emailTouched && !emailValid;
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -97,27 +88,7 @@ const Signup = ({ onSignupSuccess, onback }: Props) => {
         onChange={(e) => setPassword(e.target.value)}
       />
 
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-        {PASSWORD_RULES.map((rule) => {
-          const passed = rule.test(password);
-          const Icon = passed ? CheckCircleIcon : RadioButtonUncheckedIcon;
-          return (
-            <Box
-              component="li"
-              key={rule.label}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                color: passed ? 'success.main' : 'text.secondary',
-              }}
-            >
-              <Icon sx={{ fontSize: 16 }} titleAccess={passed ? 'Done' : 'Needed'} />
-              <Typography variant="body2">{rule.label}</Typography>
-            </Box>
-          );
-        })}
-      </Box>
+      <PasswordChecklist password={password} />
 
       <Button type="submit" variant="contained" size="large" loading={submitting}>
         Sign up

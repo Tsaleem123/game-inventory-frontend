@@ -1,208 +1,130 @@
-import React, { useState } from 'react'
-import { TextField, Button, Typography, Box } from '@mui/material'
-import { registerUser } from '../api/auth'
+import React, { useState } from 'react';
+import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
+import AuthCard from './AuthCard';
+import PasswordField from './PasswordField';
+import { registerUser } from '../api/auth';
+import { getErrorMessage } from '../utils/errors';
 
-// Props expected by the Signup component
-interface SignupProps {
-  onSignupSuccess: () => void  // Callback to trigger after successful signup
-  onback: () => void           // Callback to return to login screen
+interface Props {
+  /** Runs shortly after a successful signup. */
+  onSignupSuccess: () => void;
+  /** Goes back to the login page. */
+  onback: () => void;
 }
 
-// Field validation configuration
-const VALIDATION_RULES = {
-  email: {
-    required: true,
-    validator: (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
-    errorMessage: 'Please enter a valid email address'
-  },
-  password: {
-    required: true,
-    validator: (value: string) => {
-      const checks = {
-        minLength: value.length >= 6,
-        uppercase: /[A-Z]/.test(value),
-        lowercase: /[a-z]/.test(value),
-        number: /\d/.test(value),
-        special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value)
-      }
-      return Object.values(checks).every(Boolean)
-    },
-    errorMessage: (value: string) => {
-      const issues = []
-      if (value.length < 6) issues.push('at least 6 characters')
-      if (!/[A-Z]/.test(value)) issues.push('1 uppercase letter')
-      if (!/[a-z]/.test(value)) issues.push('1 lowercase letter')
-      if (!/\d/.test(value)) issues.push('1 number')
-      if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value)) issues.push('1 special character')
-      return `Password must contain: ${issues.join(', ')}`
-    }
-  }
-}
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Signup form component
-const Signup = ({ onSignupSuccess, onback }: SignupProps) => {
-  // Form state
-  const [formData, setFormData] = useState({
-    email: '',
-    password: ''
-  })
-  
-  // Touched fields tracking
-  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
-  
-  // UI state
-  const [serverError, setServerError] = useState('')
-  const [success, setSuccess] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
+/** Each rule is shown in the checklist and ticks off as the user types. */
+const PASSWORD_RULES = [
+  { label: 'At least 6 characters', test: (p: string) => p.length >= 6 },
+  { label: '1 uppercase letter', test: (p: string) => /[A-Z]/.test(p) },
+  { label: '1 lowercase letter', test: (p: string) => /[a-z]/.test(p) },
+  { label: '1 number', test: (p: string) => /\d/.test(p) },
+  { label: '1 special character', test: (p: string) => /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(p) },
+];
 
-  // Generic field update handler
-  const handleFieldChange = (field: keyof typeof formData) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({ ...prev, [field]: e.target.value }))
-  }
+const Signup = ({ onSignupSuccess, onback }: Props) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  // Errors stay hidden until the user leaves the email field or submits.
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  // Generic field blur handler
-  const handleFieldBlur = (field: string) => () => {
-    setTouchedFields(prev => ({ ...prev, [field]: true }))
-  }
+  const emailValid = EMAIL_PATTERN.test(email);
+  const passwordValid = PASSWORD_RULES.every((rule) => rule.test(password));
+  const showEmailError = emailTouched && !emailValid;
 
-  // Generic validation function
-  const validateField = (field: keyof typeof VALIDATION_RULES, value: string) => {
-    const rule = VALIDATION_RULES[field]
-    const isTouched = touchedFields[field]
-    const isEmpty = value.length === 0
-    const isInvalid = value.length > 0 && !rule.validator(value)
-
-    return {
-      hasError: isTouched && (isEmpty || isInvalid),
-      helperText: (() => {
-        if (!isTouched) return ''
-        if (isEmpty && rule.required) return `${field.charAt(0).toUpperCase() + field.slice(1)} is required`
-        if (isInvalid) {
-          return typeof rule.errorMessage === 'function' 
-            ? rule.errorMessage(value) 
-            : rule.errorMessage
-        }
-        return ''
-      })()
-    }
-  }
-
-  // Check if entire form is valid
-  const isFormValid = () => {
-    return Object.entries(formData).every(([field, value]) => {
-      const rule = VALIDATION_RULES[field as keyof typeof VALIDATION_RULES]
-      return value.length > 0 && rule.validator(value)
-    })
-  }
-
-  // Handle form submission
   const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setServerError('')
-    setSuccess('')
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setEmailTouched(true);
 
-    // Mark all fields as touched to show validation errors
-    const allFieldsTouched = Object.keys(formData).reduce((acc, field) => {
-      acc[field] = true
-      return acc
-    }, {} as Record<string, boolean>)
-    setTouchedFields(allFieldsTouched)
-
-    // Don't submit if form is invalid
-    if (!isFormValid()) return
-
-    setIsSubmitting(true)
-
-    try {
-      const message = await registerUser(formData)
-
-      // Display success message
-      if (message?.toLowerCase().includes('verify') || message?.toLowerCase().includes('confirmation')) {
-        setSuccess('Signup successful! Please check your inbox to verify your email.')
-      } else {
-        setSuccess(message || 'Signup successful.')
-      }
-
-      // Delay redirect
-      setTimeout(() => onSignupSuccess(), 3000)
-    } catch (err: any) {
-      // Handle server errors
-      if (err.response?.data?.errors) {
-        setServerError(err.response.data.errors.join(', '))
-      } else if (err.response?.data?.message) {
-        setServerError(err.response.data.message)
-      } else {
-        setServerError('Signup failed. Please try again.')
-      }
-    } finally {
-      setIsSubmitting(false)
+    if (!emailValid) return;
+    if (!passwordValid) {
+      setError('Your password is missing one or more of the rules below.');
+      return;
     }
-  }
 
-  // Get validation state for each field
-  const emailValidation = validateField('email', formData.email)
-  const passwordValidation = validateField('password', formData.password)
+    setSubmitting(true);
+    try {
+      const message = (await registerUser({ email, password })) || 'Signup successful.';
+      const needsVerification = /verify|confirmation/i.test(message);
+      setSuccess(
+        needsVerification
+          ? 'Signup successful! Please check your inbox to verify your email.'
+          : message
+      );
+      // Leave time to read the message before going to login.
+      setTimeout(onSignupSuccess, 3000);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Signup failed. Please try again.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <Box
-      component="form"
+    <AuthCard
+      title="Create your account"
+      subtitle="Save games, set a status and rate what you play."
       onSubmit={handleSignup}
-      sx={{ maxWidth: 400, minWidth: 400, mx: 'auto', mt: 6, textAlign: 'center' }}
     >
-      <Typography variant="h5" gutterBottom>Sign Up</Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {success && <Alert severity="success">{success}</Alert>}
 
       <TextField
-        fullWidth
         label="Email"
-        margin="normal"
-        value={formData.email}
-        onChange={handleFieldChange('email')}
-        onBlur={handleFieldBlur('email')}
-        error={emailValidation.hasError}
-        helperText={emailValidation.helperText}
+        type="email"
+        autoComplete="email"
         required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        onBlur={() => setEmailTouched(true)}
+        error={showEmailError}
+        helperText={showEmailError ? 'Please enter a valid email address' : ''}
       />
 
-      <TextField
-        fullWidth
+      <PasswordField
         label="Password"
-        type="password"
-        margin="normal"
-        value={formData.password}
-        onChange={handleFieldChange('password')}
-        onBlur={handleFieldBlur('password')}
-        error={passwordValidation.hasError}
-        helperText={passwordValidation.helperText}
+        autoComplete="new-password"
         required
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
       />
 
-      {serverError && (
-        <Typography color="error" sx={{ mt: 1, textAlign: 'left' }}>
-          {serverError}
-        </Typography>
-      )}
-      
-      {success && (
-        <Typography color="primary" sx={{ mt: 1, textAlign: 'left' }}>
-          {success}
-        </Typography>
-      )}
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {PASSWORD_RULES.map((rule) => {
+          const passed = rule.test(password);
+          const Icon = passed ? CheckCircleIcon : RadioButtonUncheckedIcon;
+          return (
+            <Box
+              component="li"
+              key={rule.label}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                color: passed ? 'success.main' : 'text.secondary',
+              }}
+            >
+              <Icon sx={{ fontSize: 16 }} titleAccess={passed ? 'Done' : 'Needed'} />
+              <Typography variant="body2">{rule.label}</Typography>
+            </Box>
+          );
+        })}
+      </Box>
 
-      <Button
-        type="submit"
-        fullWidth
-        variant="contained"
-        sx={{ mt: 2 }}
-        disabled={isSubmitting}
-      >
-        {isSubmitting ? 'Signing Up...' : 'Sign Up'}
+      <Button type="submit" variant="contained" size="large" loading={submitting}>
+        Sign up
       </Button>
-
-      <Button variant="text" fullWidth sx={{ mt: 1 }} onClick={onback}>
-        Back to Login
-      </Button>
-    </Box>
-  )
-}
+      <Button onClick={onback}>Already have an account? Log in</Button>
+    </AuthCard>
+  );
+};
 
 export default Signup;

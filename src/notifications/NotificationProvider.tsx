@@ -9,13 +9,6 @@ interface Notification {
   severity: NotificationSeverity;
 }
 
-/** Accent (left edge + icon) per severity, matching the app's purple palette. */
-const accents: Record<NotificationSeverity, { edge: string; icon: string }> = {
-  success: { edge: '#645394', icon: '#a99fd0' },
-  info: { edge: '#645394', icon: '#a99fd0' },
-  error: { edge: '#ef5350', icon: '#ef5350' },
-};
-
 /** Renders the single app-wide snackbar and exposes it through useNotify(). */
 const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const [notification, setNotification] = useState<Notification | null>(null);
@@ -46,25 +39,7 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
             severity={notification.severity}
             onClose={handleClose}
             elevation={8}
-            sx={{
-              width: '100%',
-              maxWidth: 480,
-              alignItems: 'center',
-              color: 'white',
-              bgcolor: '#1e1e1e',
-              backgroundImage: 'none',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              borderLeft: `4px solid ${accents[notification.severity].edge}`,
-              borderRadius: 2,
-              '& .MuiAlert-icon': { color: accents[notification.severity].icon },
-              '& .MuiAlert-message': { overflowWrap: 'anywhere' },
-              '& .MuiAlert-action': { pt: 0 },
-              // index.css forces a background on every <button>.
-              '& .MuiIconButton-root': { backgroundColor: 'transparent !important' },
-              '& .MuiIconButton-root:hover': {
-                backgroundColor: 'rgba(255, 255, 255, 0.1) !important',
-              },
-            }}
+            sx={{ maxWidth: 480, alignItems: 'center', '& .MuiAlert-action': { pt: 0 } }}
           >
             {notification.message}
           </Alert>

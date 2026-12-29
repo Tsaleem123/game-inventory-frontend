@@ -22,16 +22,6 @@ interface Props {
 /** Stable key for a category (type + id). */
 const keyOf = (c: Category) => `${c.type}-${c.id}`;
 
-/** White outlined button style matching the page's nav buttons. */
-const whiteOutlineSx = {
-  borderColor: 'white',
-  color: 'white',
-  '&:hover': {
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-} as const;
-
 /**
  * Dialog that lets the user choose exactly which category carousels appear on
  * the Explore page. Selection is held in local temp state and only committed
@@ -61,28 +51,19 @@ const CategoryPickerDialog = ({
 
   const renderGroup = (label: string, list: Category[]) =>
     list.length > 0 && (
-      <Box mb={2.5}>
-        <Typography variant="overline" sx={{ color: 'rgba(255,255,255,0.55)' }}>
-          {label}
-        </Typography>
-        <Box display="flex" flexWrap="wrap" gap={1} mt={0.5}>
+      <Box sx={{ mt: 2.5 }}>
+        <Typography variant="subtitle2" color="text.secondary">{label}</Typography>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
           {list.map((c) => {
-            const k = keyOf(c);
-            const selected = temp.includes(k);
+            const selected = temp.includes(keyOf(c));
             return (
               <Chip
-                key={k}
+                key={keyOf(c)}
                 label={c.name}
-                onClick={() => toggle(k)}
+                onClick={() => toggle(keyOf(c))}
+                color={selected ? 'primary' : 'default'}
                 variant={selected ? 'filled' : 'outlined'}
-                sx={{
-                  color: 'white',
-                  bgcolor: selected ? '#645394' : 'transparent',
-                  borderColor: 'rgba(255,255,255,0.3)',
-                  '&:hover': {
-                    bgcolor: selected ? '#544479' : 'rgba(255,255,255,0.08)',
-                  },
-                }}
+                aria-pressed={selected}
               />
             );
           })}
@@ -91,38 +72,20 @@ const CategoryPickerDialog = ({
     );
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      maxWidth="sm"
-      fullWidth
-      PaperProps={{ sx: { bgcolor: '#1e1e1e', color: 'white', backgroundImage: 'none' } }}
-    >
-      <DialogTitle sx={{ fontWeight: 700 }}>Select categories</DialogTitle>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>Choose categories</DialogTitle>
 
-      <DialogContent dividers sx={{ borderColor: 'rgba(255,255,255,0.12)' }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.6)' }}>
+      <DialogContent dividers>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
             {temp.length} selected
           </Typography>
-          <Box display="flex" gap={0.5}>
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={() => setTemp(categories.map(keyOf))}
-              sx={whiteOutlineSx}
-            >
-              Select all
-            </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={() => setTemp([])}
-              sx={whiteOutlineSx}
-            >
-              Clear
-            </Button>
-          </Box>
+          <Button size="small" onClick={() => setTemp(categories.map(keyOf))}>
+            Select all
+          </Button>
+          <Button size="small" onClick={() => setTemp([])}>
+            Clear
+          </Button>
         </Box>
 
         {renderGroup('Genres', genres)}
@@ -130,12 +93,8 @@ const CategoryPickerDialog = ({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose} variant="outlined" sx={whiteOutlineSx}>
-          Cancel
-        </Button>
-        <Button onClick={() => onApply(temp)} variant="outlined" sx={whiteOutlineSx}>
-          Apply
-        </Button>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="contained" onClick={() => onApply(temp)}>Apply</Button>
       </DialogActions>
     </Dialog>
   );

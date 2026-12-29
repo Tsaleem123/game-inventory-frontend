@@ -1,208 +1,203 @@
 import { useState, useEffect } from 'react';
 import {
   Box,
-  CircularProgress,
-  List,
-  TextField,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
+  Chip,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
 } from '@mui/material';
-import type { SelectChangeEvent } from '@mui/material/Select';
+import EmptyState from './EmptyState';
 import GameListItem from './GameListItem';
 import Pager from './Pager';
+import SearchBar from './SearchBar';
 import { searchGames } from '../api/searchGames';
-import { addToUserList } from '../api/userGames';
+import { useAddGame } from '../hooks/useAddGame';
 import type { Game } from '../types/Game';
-import { getToken } from '../auth/session';
-import { useNotify } from '../notifications/useNotify';
 
-const pageSize = 10;
+const PAGE_SIZE = 10;
+const MIN_LETTERS = 3;
+
+type SearchMode = 'category' | 'name';
+
+/** Hint text and one-click example searches for each mode. */
+const MODES = {
+  category: {
+    placeholder: 'Category, e.g. horror',
+    examples: ['Horror', 'Racing', 'Puzzle', 'Strategy', 'Fantasy'],
+  },
+  name: {
+    placeholder: 'Game name, e.g. Zelda',
+    examples: ['Marvel Rivals', 'Zelda', 'Minecraft', 'Hollow Knight'],
+  },
+};
 
 /**
  * Strips filler words ("game"/"games") from the query.
  * All genre/theme/keyword resolution is handled entirely on the backend.
  */
 function cleanCategory(query: string): string {
-  return query.trim().replace(/\bgames?\b/gi, '').trim();
+  return query.replace(/\bgames?\b/gi, '').trim();
 }
 
-// Shared dark-theme styles for MUI inputs
-const darkInputSx = {
-  input: { color: 'white' },
-  label: { color: 'rgba(255, 255, 255, 0.7)' },
-  '& .MuiInputLabel-root.Mui-focused': { color: '#1976d2' },
-  '& .MuiOutlinedInput-root': {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.23)' },
-    '&:hover fieldset': { borderColor: 'rgba(255, 255, 255, 0.5)' },
-    '&.Mui-focused fieldset': { borderColor: '#1976d2' },
-  },
-};
-
-const darkSelectSx = {
-  ...darkInputSx,
-  '& .MuiSelect-icon': { color: 'rgba(255,255,255,0.7)' },
-  '& .MuiSelect-select': { color: 'white' },
-};
-
-const dropdownMenuProps = {
-  PaperProps: {
-    sx: {
-      backgroundColor: '#1e1e1e',
-      color: 'white',
-      '& .MuiMenuItem-root:hover': { backgroundColor: 'rgba(255,255,255,0.08)' },
-      '& .MuiMenuItem-root.Mui-selected': { backgroundColor: 'rgba(25,118,210,0.2)' },
-    },
-  },
-};
-
-type SearchMode = 'category' | 'name';
-
 const GameSearch = () => {
-  const notify = useNotify();
-  const [mode, setMode]                = useState<SearchMode>('category');
-  const [query, setQuery]              = useState('');
-  const [debouncedQuery, setDebounced] = useState('');
-  const [page, setPage]                = useState(1);
-  const [results, setResults]          = useState<Game[]>([]);
-  const [total, setTotal]              = useState(0);
-  const [loading, setLoading]          = useState(false);
+  const addGame = useAddGame();
 
-  // Debounce
+  const [mode, setMode] = useState<SearchMode>('category');
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  const [results, setResults] = useState<Game[]>([]);
+  const [total, setTotal] = useState(0);
+  // idle = nothing searched yet
+  const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+
+  // Wait until the user stops typing before searching.
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(query), 500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 500);
+    return () => clearTimeout(timer);
   }, [query]);
 
+  // Run the search.
   useEffect(() => {
-    const trimmed = debouncedQuery.trim();
+    const term = mode === 'category' ? cleanCategory(debouncedQuery) : debouncedQuery;
 
-    if (trimmed.length < 3) {
-      setResults([]);
-      setTotal(0);
+    if (debouncedQuery.length < MIN_LETTERS || !term) {
+      setStatus('idle');
       return;
     }
 
-    const run = async () => {
-      setLoading(true);
-      try {
-        if (mode === 'name') {
-          const data = await searchGames(trimmed, page, pageSize);
-          setResults(data.games);
-          setTotal(data.total);
-        } else {
-          const category = cleanCategory(trimmed);
-          if (!category) { setResults([]); setTotal(0); return; }
-          const data = await searchGames('', page, pageSize, category);
-          setResults(data.games);
-          setTotal(data.total);
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
+    // Ignore the response if the user has already started another search.
+    let cancelled = false;
+    setStatus('loading');
 
-    run();
+    const request =
+      mode === 'category'
+        ? searchGames('', page, PAGE_SIZE, term)
+        : searchGames(term, page, PAGE_SIZE);
+
+    request
+      .then((data) => {
+        if (cancelled) return;
+        setResults(data.games);
+        setTotal(data.total);
+        setStatus('done');
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [debouncedQuery, mode, page]);
 
-  const handleAddGame = async (game: Game) => {
-    const token = getToken();
-    if (!token) { notify('Please log in to add games to your list.', 'info'); return; }
-    try {
-      await addToUserList(token, game.id, 'to be played', 0);
-      notify(`${game.name} added to your list!`, 'success');
-    } catch {
-      notify('Failed to add game. It might already be in your list.', 'error');
-    }
+  const handleQueryChange = (value: string) => {
+    setQuery(value);
+    setPage(1);
   };
 
-  const inputLabel = mode === 'category' ? 'Search by category' : 'Search by game name';
-  const placeholder = mode === 'category'
-    ? 'e.g. horror, racing, dance'
-    : 'e.g. Marvel Rivals, FIFA';
+  const handleModeChange = (_: unknown, newMode: SearchMode | null) => {
+    if (!newMode) return; // the active button was clicked again
+    setMode(newMode);
+    setQuery('');
+    setDebouncedQuery('');
+    setPage(1);
+  };
+
+  const handlePageChange = (_: unknown, newPage: number) => {
+    setPage(newPage);
+    window.scrollTo({ top: 0 });
+  };
 
   return (
-    <>
-      <Box
-        display="flex"
-        flexDirection={{ xs: 'column', sm: 'row' }}
-        alignItems={{ xs: 'stretch', sm: 'center' }}
-        justifyContent="center"
-        gap={2}
-        mb={3}
-      >
-        {/* Mode selector dropdown */}
-        <FormControl
-          size="small"
-          sx={{ minWidth: 180, ...darkSelectSx }}
-        >
-          <InputLabel>Search by</InputLabel>
-          <Select
-            label="Search by"
-            value={mode}
-            onChange={(e: SelectChangeEvent) => {
-              setMode(e.target.value as SearchMode);
-              setQuery('');
-              setPage(1);
-              setResults([]);
-              setTotal(0);
-            }}
-            MenuProps={dropdownMenuProps}
-          >
-            <MenuItem value="category">Category</MenuItem>
-            <MenuItem value="name">Name</MenuItem>
-          </Select>
-        </FormControl>
+    <Box sx={{ maxWidth: 840, mx: 'auto' }}>
+      <Typography variant="h4" component="h1" sx={{ mb: 3 }}>
+        Find your next game
+      </Typography>
 
-        {/* Search input */}
-        <TextField
-          key={mode}
-          label={inputLabel}
-          placeholder={placeholder}
-          variant="outlined"
-          size="small"
+      {/* Search controls */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: 1.5,
+          mb: 3,
+        }}
+      >
+        <ToggleButtonGroup
+          exclusive
+          value={mode}
+          onChange={handleModeChange}
+          aria-label="Search by"
+        >
+          <ToggleButton value="category" sx={modeButtonSx}>Category</ToggleButton>
+          <ToggleButton value="name" sx={modeButtonSx}>Name</ToggleButton>
+        </ToggleButtonGroup>
+
+        <SearchBar
           value={query}
-          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-          sx={{
-            flex: 1,
-            maxWidth: { sm: '55%' },
-            ...darkInputSx,
-          }}
+          onChange={handleQueryChange}
+          placeholder={MODES[mode].placeholder}
         />
       </Box>
 
-      {/* Results */}
-      <Box display="flex" justifyContent="center">
-        <Box sx={{ width: '100%', maxWidth: 800 }}>
-          {loading ? (
-            <Box display="flex" justifyContent="center" mt={4}>
-              <CircularProgress sx={{ color: '#a99fd0' }} />
-            </Box>
-          ) : (
-            <>
-              <List sx={{ mt: 2 }}>
-                {results.map((game) => (
-                  <GameListItem key={game.id} game={game} onAdd={handleAddGame} />
-                ))}
-              </List>
+      {/* Before searching: example searches */}
+      {status === 'idle' && (
+        <EmptyState
+          title="Not sure where to start?"
+          message={`Try one of these, or type at least ${MIN_LETTERS} letters.`}
+        >
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1 }}>
+            {MODES[mode].examples.map((example) => (
+              <Chip
+                key={example}
+                label={example}
+                variant="outlined"
+                onClick={() => handleQueryChange(example)}
+              />
+            ))}
+          </Box>
+        </EmptyState>
+      )}
 
-              {results.length > 0 && (
-                <Box mt={2} display="flex" justifyContent="center">
-                  <Pager
-                    page={page}
-                    pageCount={Math.ceil(total / pageSize)}
-                    onChange={(_, p) => setPage(p)}
-                  />
-                </Box>
-              )}
-            </>
-          )}
-        </Box>
-      </Box>
-    </>
+      {status === 'loading' &&
+        [1, 2, 3].map((n) => (
+          <Skeleton key={n} variant="rounded" height={180} sx={{ mb: 2 }} />
+        ))}
+
+      {status === 'error' && (
+        <EmptyState
+          title="Search isn't working right now"
+          message="Check your connection and try again in a moment."
+        />
+      )}
+
+      {status === 'done' && results.length === 0 && (
+        <EmptyState
+          title={`No games found for "${debouncedQuery}"`}
+          message="Check the spelling, or switch between category and name."
+        />
+      )}
+
+      {status === 'done' && results.length > 0 && (
+        <>
+          {results.map((game) => (
+            <GameListItem key={game.id} game={game} onAdd={addGame} />
+          ))}
+          <Pager
+            page={page}
+            pageCount={Math.ceil(total / PAGE_SIZE)}
+            onChange={handlePageChange}
+          />
+        </>
+      )}
+    </Box>
   );
 };
+
+/** Same width for both buttons: half the row on phones, 120px on larger screens. */
+const modeButtonSx = { width: { xs: '50%', sm: 120 } };
 
 export default GameSearch;

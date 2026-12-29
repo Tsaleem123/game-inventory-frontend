@@ -1,139 +1,18 @@
-/* ===== universal box‐sizing ===== */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-/* ========== Global Defaults ========== */
-:root {
-  color: #ffffff !important;
-  background-color: #121012 !important;
-  font-family: 'Pliant', sans-serif;
-  font-weight: 400;
-  font-size: 16px;
-  line-height: 1.5;
-  font-synthesis: weight style;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* ========== Layout ========== */
+/* Colors, fonts and component styles live in theme.ts.
+   Only page-wide basics belong here. */
 body {
-  margin: 0;
-  font-family: 'Pliant', sans-serif;
-  background-color: #121012;
-  color: white;
   min-width: 20rem;
   min-height: 100vh;
-  text-align: left;
 }
 
-/* ========== Text Elements ========== */
-h1, h2, h3, h4, h5, h6 {
-  color: #ffffff;
-  text-align: center;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
+img {
+  display: block;
 }
 
-p, span, div, li, label, input, textarea, select {
-  color: #ffffff;
-}
-
-a {
-  font-weight: 500;
-  color: #ffffff;
-  text-decoration: none;
-  margin-top: 0.5rem;
-  display: inline-block;
-}
-
-a:hover {
-  color: #ffffff;
-  text-decoration: underline;
-}
-
-/* ========== Material UI Component Overrides ========== */
-/* Buttons */
-.MuiButton-root {
-  margin-top: 0.5rem !important;
-}
-
-/* Links */
-.MuiLink-root {
-  margin-top: 0.5rem !important;
-  display: inline-block;
-}
-
-/* Typography */
-.MuiTypography-root {
-  color: #ffffff !important;
-}
-
-/* Inputs & labels */
-label,
-.MuiInputBase-root,
-.MuiFormLabel-root {
-  color: #ffffff !important;
-}
-
-/* Better border styling for dark theme */
-.MuiOutlinedInput-notchedOutline {
-  border-color: rgba(255, 255, 255, 0.23) !important;
-}
-
-.MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
-  border-color: rgba(255, 255, 255, 0.5) !important;
-}
-
-.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
-  border-color: #645394!important;
-}
-
-/* Ensure input text is white */
-.MuiOutlinedInput-input {
-  color: #ffffff !important;
-}
-
-/* Override autofill background */
-.MuiOutlinedInput-input:-webkit-autofill,
-.MuiOutlinedInput-input:-webkit-autofill:hover,
-.MuiOutlinedInput-input:-webkit-autofill:focus,
-.MuiOutlinedInput-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 30px #121012 inset !important;
-  -webkit-text-fill-color: #ffffff !important;
-}
-
-/* For other browsers */
-.MuiOutlinedInput-input:autofill {
-  background-color: #121012 !important;
-  color: #ffffff !important;
-}
-
-/* Make fullWidth TextFields true blocks */
-.MuiFormControl-fullWidth {
-  display: block !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-
-/* Pagination */
-.paginationWhite .MuiPaginationItem-root {
-  color: #ffffff;
-}
-
-.paginationWhite .MuiPaginationItem-root.Mui-selected {
-  background: #ffffff;
-  color: #1D191D;
-}
-/* Form controls don't inherit font-family by default in browsers,
-   so force them to use Pliant like the rest of the site. */
-button, input, select, textarea, optgroup {
-    font-family: inherit;
+/* Respect people who ask their device for less movement. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
   }
-button {
-    background-color: #1D191D !important;
-  }
-a, h1, h2, h3, h4, h5, h6, button {
-    color: #ffffff !important;
-  }
+}

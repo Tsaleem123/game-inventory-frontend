@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Typography, IconButton, CircularProgress } from '@mui/material';
+import { Box, IconButton, Skeleton, Typography } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import PosterCard, { POSTER_WIDTH } from './PosterCard';
@@ -10,19 +10,16 @@ interface Props {
   games: Game[];
   loading?: boolean;
   onAdd: (game: Game) => void;
-  /** Render 1-based rank badges (used by the Top 10 row). */
+  /** Show each game's position in the row. */
   showRank?: boolean;
-  /** Auto-advance the row on a timer (used by the Top 10 row). */
+  /** Move the row along by itself every few seconds. */
   autoPlay?: boolean;
 }
 
-const GAP = 16; // px between cards, matches the `gap` below
-const SCROLL_STEP = (POSTER_WIDTH + GAP) * 3; // scroll ~3 cards per arrow click
+const GAP = 16; // px between cards
+const SCROLL_STEP = (POSTER_WIDTH + GAP) * 3; // move 3 cards at a time
 
-/**
- * A horizontally-scrolling row of poster cards with arrow controls.
- * Optionally auto-advances (for the featured Top 10 row) and shows rank badges.
- */
+/** A row of poster cards that scrolls sideways, with arrow buttons. */
 const GameCarousel = ({
   title,
   games,
@@ -35,7 +32,7 @@ const GameCarousel = ({
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
 
-  // Recompute which arrows should be enabled based on scroll position.
+  // Turn each arrow off when there is nothing more to see on that side.
   const updateArrows = () => {
     const el = scrollerRef.current;
     if (!el) return;
@@ -45,73 +42,75 @@ const GameCarousel = ({
 
   useEffect(() => {
     updateArrows();
-  }, [games]);
+    window.addEventListener('resize', updateArrows);
+    return () => window.removeEventListener('resize', updateArrows);
+  }, [games, loading]);
 
-  const scrollBy = (dir: 'left' | 'right') => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir === 'left' ? -SCROLL_STEP : SCROLL_STEP, behavior: 'smooth' });
-  };
+  const scroll = (distance: number) =>
+    scrollerRef.current?.scrollBy({ left: distance, behavior: 'smooth' });
 
-  // Auto-play: gently advance, looping back to the start once the end is reached.
+  // Auto-play: move along, then go back to the start at the end.
   useEffect(() => {
-    if (!autoPlay || games.length === 0) return;
-    const id = setInterval(() => {
+    const prefersLessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!autoPlay || prefersLessMotion) return;
+
+    const timer = setInterval(() => {
       const el = scrollerRef.current;
-      if (!el) return;
+      // Pause while someone is pointing at or tabbing through the row.
+      if (!el || el.matches(':hover, :focus-within')) return;
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-      if (atEnd) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: SCROLL_STEP, behavior: 'smooth' });
-      }
+      if (atEnd) el.scrollTo({ left: 0, behavior: 'smooth' });
+      else el.scrollBy({ left: SCROLL_STEP, behavior: 'smooth' });
     }, 4000);
-    return () => clearInterval(id);
-  }, [autoPlay, games]);
+    return () => clearInterval(timer);
+  }, [autoPlay]);
 
   return (
-    <Box sx={{ mb: 4, position: 'relative' }}>
-      <Typography variant="h6" sx={{ color: 'white', fontWeight: 700, mb: 1.5, px: 0.5 }}>
-        {title}
-      </Typography>
+    <Box component="section" sx={{ mb: 5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
+        <Typography variant="h6" component="h2" sx={{ flexGrow: 1 }}>{title}</Typography>
+        <IconButton
+          onClick={() => scroll(-SCROLL_STEP)}
+          disabled={!canLeft}
+          aria-label={`Scroll ${title} left`}
+        >
+          <ChevronLeftIcon />
+        </IconButton>
+        <IconButton
+          onClick={() => scroll(SCROLL_STEP)}
+          disabled={!canRight}
+          aria-label={`Scroll ${title} right`}
+        >
+          <ChevronRightIcon />
+        </IconButton>
+      </Box>
 
-      {loading ? (
-        <Box display="flex" alignItems="center" justifyContent="center" sx={{ height: 220 }}>
-          <CircularProgress size={28} sx={{ color: '#a99fd0' }} />
-        </Box>
-      ) : games.length === 0 ? (
-        <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)', px: 0.5 }}>
-          No games found for this category.
-        </Typography>
-      ) : (
-        <Box sx={{ position: 'relative' }}>
-          {/* Left arrow */}
-          <IconButton
-            onClick={() => scrollBy('left')}
-            disabled={!canLeft}
-            sx={arrowSx('left', canLeft)}
-            aria-label="Scroll left"
-          >
-            <ChevronLeftIcon />
-          </IconButton>
+      {!loading && games.length === 0 && (
+        <Typography color="text.secondary">No games to show right now.</Typography>
+      )}
 
-          {/* Scroller */}
-          <Box
-            ref={scrollerRef}
-            onScroll={updateArrows}
-            sx={{
-              display: 'flex',
-              gap: `${GAP}px`,
-              overflowX: 'auto',
-              scrollSnapType: 'x mandatory',
-              pb: 1,
-              px: 0.5,
-              // Hide scrollbar for a cleaner carousel look
-              scrollbarWidth: 'none',
-              '&::-webkit-scrollbar': { display: 'none' },
-            }}
-          >
-            {games.map((game, i) => (
+      <Box
+        ref={scrollerRef}
+        onScroll={updateArrows}
+        sx={{
+          display: 'flex',
+          gap: `${GAP}px`,
+          overflowX: 'auto',
+          scrollSnapType: 'x mandatory',
+          scrollbarWidth: 'none',
+        }}
+      >
+        {loading
+          ? [1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <Skeleton
+                key={n}
+                variant="rounded"
+                width={POSTER_WIDTH}
+                height={POSTER_WIDTH * (4 / 3) + 60} // cover plus name and year
+                sx={{ flexShrink: 0 }}
+              />
+            ))
+          : games.map((game, i) => (
               <PosterCard
                 key={game.id}
                 game={game}
@@ -119,38 +118,9 @@ const GameCarousel = ({
                 onAdd={onAdd}
               />
             ))}
-          </Box>
-
-          {/* Right arrow */}
-          <IconButton
-            onClick={() => scrollBy('right')}
-            disabled={!canRight}
-            sx={arrowSx('right', canRight)}
-            aria-label="Scroll right"
-          >
-            <ChevronRightIcon />
-          </IconButton>
-        </Box>
-      )}
+      </Box>
     </Box>
   );
 };
-
-function arrowSx(side: 'left' | 'right', enabled: boolean) {
-  return {
-    position: 'absolute' as const,
-    top: '40%',
-    [side]: -8,
-    zIndex: 2,
-    transform: 'translateY(-50%)',
-    color: 'white',
-    bgcolor: 'rgba(0,0,0,0.55)',
-    opacity: enabled ? 1 : 0,
-    pointerEvents: enabled ? 'auto' : 'none',
-    transition: 'opacity 0.2s ease',
-    '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
-    '&.Mui-disabled': { color: 'rgba(255,255,255,0.3)' },
-  };
-}
 
 export default GameCarousel;

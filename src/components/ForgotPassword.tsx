@@ -1,107 +1,59 @@
 import React, { useState } from 'react';
-import {
-  Typography,
-  Button,
-  TextField,
-  Box
-} from '@mui/material';
+import { Alert, Button, TextField } from '@mui/material';
+import AuthCard from './AuthCard';
 import { forgotPassword } from '../api/auth';
+import { getErrorMessage } from '../utils/errors';
 
-/**
- * Props interface for the ForgotPassword component
- */
-interface ForgotPasswordProps {
-  /** Callback function to navigate back to the login screen */
+interface Props {
+  /** Goes back to the login page. */
   onback: () => void;
 }
 
-/**
- * ForgotPassword component that allows users to request a password reset
- * by providing their email address. Displays success/error messages and
- * provides navigation back to the login screen.
- */
-const ForgotPassword = ({ onback }: ForgotPasswordProps) => {
-  // State for storing the user's email input
+/** Lets users request a password reset email. */
+const ForgotPassword = ({ onback }: Props) => {
   const [email, setEmail] = useState('');
-
-  // State for storing and displaying error messages
   const [error, setError] = useState('');
-
-  // State for storing and displaying success messages
   const [success, setSuccess] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  /**
-   * Handles the form submission for password reset request
-   * @param e - Form submission event
-   */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Clear any existing error or success messages
     setError('');
     setSuccess('');
+    setSubmitting(true);
 
     try {
-      // Call the API to send password reset email
-      const message = await forgotPassword({ email });
-      setSuccess(message);
-    } catch (err: any) {
-      // Handle API errors and display appropriate error message
-      setError(err.response?.data?.message || 'Request failed. Try again.');
+      setSuccess(await forgotPassword({ email }));
+    } catch (err) {
+      setError(getErrorMessage(err, 'Request failed. Try again.'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <Box
-      component="form"
+    <AuthCard
+      title="Reset your password"
+      subtitle="Enter your email and we'll send you a reset link."
       onSubmit={handleSubmit}
-      sx={{ maxWidth: 400, minWidth: 400, mx: 'auto', mt: 6, textAlign: 'center' }}
     >
-      {/* Page heading */}
-      <Typography variant="h5" gutterBottom>
-        Reset Password
-      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {success && <Alert severity="success">{success}</Alert>}
 
-      {/* Email input field */}
       <TextField
-        fullWidth
         type="email"
         label="Email"
-        name="email"
-        margin="normal"
+        autoComplete="email"
+        required
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
 
-      {/* Error message display - only shown when error exists */}
-      {error && (
-        <Typography color="error" sx={{ mt: 1 }}>
-          {error}
-        </Typography>
-      )}
-
-      {/* Success message display - only shown when success message exists */}
-      {success && (
-        <Typography color="primary" sx={{ mt: 1 }}>
-          {success}
-        </Typography>
-      )}
-
-      {/* Submit button to send reset link */}
-      <Button type="submit" fullWidth sx={{ mt: 2 }}>
-        Send Reset Link
+      <Button type="submit" variant="contained" size="large" loading={submitting}>
+        Send reset link
       </Button>
-
-      {/* Navigation button to return to login screen */}
-      <Button
-        fullWidth
-        variant="text"
-        sx={{ mt: 1 }}
-        onClick={onback}
-      >
-        Back to Login
-      </Button>
-    </Box>
+      <Button onClick={onback}>Back to login</Button>
+    </AuthCard>
   );
 };
 

@@ -1,31 +1,39 @@
-import TextField from '@mui/material/TextField';
+import { IconButton, InputAdornment, TextField } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
+import CloseIcon from '@mui/icons-material/Close';
 
-// Props expected from the parent component
 interface Props {
-  value: string;                                       // current input value
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; // handler for input change
+  value: string;
+  onChange: (value: string) => void;
+  /** Hint text, also read out by screen readers. */
+  placeholder: string;
 }
 
-/**
- * SearchBar component
- * A styled Material UI TextField used for typing search queries.
- * Uses a custom CSS class to apply dark theme styling.
- */
-const SearchBar = ({ value, onChange }: Props) => (
+/** Search input with a magnifier icon and a clear button. */
+const SearchBar = ({ value, onChange, placeholder }: Props) => (
   <TextField
-    sx={{
-      maxWidth: { xs: '100%', sm: '80%', md: '60%' },
-      '& .MuiInputBase-root': {
-        fontSize: { xs: '14px', sm: '16px' }
-      }
+    fullWidth
+    value={value}
+    onChange={(e) => onChange(e.target.value)}
+    placeholder={placeholder}
+    slotProps={{
+      htmlInput: { 'aria-label': placeholder },
+      input: {
+        sx: { bgcolor: 'background.paper' },
+        startAdornment: (
+          <InputAdornment position="start">
+            <SearchIcon />
+          </InputAdornment>
+        ),
+        endAdornment: value && (
+          <InputAdornment position="end">
+            <IconButton edge="end" onClick={() => onChange('')} aria-label="Clear search">
+              <CloseIcon />
+            </IconButton>
+          </InputAdornment>
+        ),
+      },
     }}
-
-    fullWidth                  // spans the container width
-    placeholder="Search for a game"
-    value={value}              // controlled input value
-    onChange={onChange}        // updates parent state on change
-    variant="outlined"         // outlined style input box
-    className="textFieldDark"  // custom dark styling from CSS
   />
 );
 

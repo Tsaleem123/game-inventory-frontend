@@ -1,36 +1,50 @@
-
 import { useEffect, useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Skeleton,
+  Typography,
+} from '@mui/material';
+import { useNavigate } from '@tanstack/react-router';
+import EmptyState from './EmptyState';
+import Layout from './Layout';
+import Pager from './Pager';
+import UserGameItem from './UserGameItem';
 import {
   fetchUserGameList,
   removeFromUserList,
   updateGameRating,
-  updateGameStatus
+  updateGameStatus,
 } from '../api/userGames';
-import { searchGameById } from '../api/searchGameById';
-import { Button, Typography, Box, CircularProgress, Card, CardContent } from '@mui/material';
-import type { Game } from '../types/Game';
-import { useNavigate } from '@tanstack/react-router';
-import RatingDropdown from './RatingDropdown';
-import StatusDropdown from './StatusDropdown';
-import Pager from './Pager';
 import { getToken } from '../auth/session';
+import { useNotify } from '../notifications/useNotify';
+import type { UserGameEntry } from '../types/UserGameEntry';
+import { STATUS_OPTIONS, matchStatus } from '../utils/status';
 
-interface UserGameEntry {
-  gameId: number;
-  status: string;
-  rating: number | null;
-}
-
-/** How many games are shown per page of "My Game List". */
+/** How many games are shown per page. */
 const PAGE_SIZE = 10;
+const ALL = 'All';
 
+/** "My games": the user's saved games with status filters. */
 const UserGameList = () => {
   const [games, setGames] = useState<UserGameEntry[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState(ALL);
   const [page, setPage] = useState(1);
+  // The game waiting for a "yes, remove it" answer.
+  const [toRemove, setToRemove] = useState<{ gameId: number; name: string } | null>(null);
+
   const token = getToken();
   const navigate = useNavigate();
+  const notify = useNotify();
 
   useEffect(() => {
     if (!token) {
@@ -38,332 +52,158 @@ const UserGameList = () => {
       navigate({ to: '/' });
       return;
     }
+    fetchUserGameList(token)
+      .then(setGames)
+      .catch(() => setError('Could not load game list.'))
+      .finally(() => setLoading(false));
+  }, [token, navigate]);
 
-    const fetchData = async () => {
-      try {
-        const userGames: UserGameEntry[] = await fetchUserGameList(token);
-        setGames(userGames);
-      } catch {
-        setError('Could not load game list.');
-      } finally {
-        setLoading(false);
-      }
-    };
+  // ----- Changes to a game -----
 
-    fetchData();
-  }, []);
+  /** Updates one game on screen after the API has saved the change. */
+  const updateEntry = (gameId: number, changes: Partial<UserGameEntry>) =>
+    setGames((prev) => prev.map((g) => (g.gameId === gameId ? { ...g, ...changes } : g)));
 
-  const handleRemove = async (gameId: number) => {
+  const handleRatingChange = async (gameId: number, rating: number) => {
     if (!token) return;
-    await removeFromUserList(token, gameId);
-    setGames((prev) => prev.filter((g) => g.gameId !== gameId));
+    try {
+      await updateGameRating(token, gameId, rating);
+      updateEntry(gameId, { rating });
+    } catch {
+      notify('Failed to update rating.', 'error');
+    }
   };
 
-  // ----- Pagination -----
-  // Only the current page's games are rendered, so only those cards fetch
-  // their details (cover, name) from the API instead of the whole list at once.
-  const pageCount = Math.max(1, Math.ceil(games.length / PAGE_SIZE));
+  const handleStatusChange = async (gameId: number, status: string) => {
+    if (!token) return;
+    try {
+      await updateGameStatus(token, gameId, status);
+      updateEntry(gameId, { status });
+    } catch {
+      notify('Failed to update status.', 'error');
+    }
+  };
 
-  // If removing a game empties the last page, step back to the new last page.
-  useEffect(() => {
-    if (page > pageCount) setPage(pageCount);
-  }, [page, pageCount]);
+  const handleConfirmRemove = async () => {
+    if (!token || !toRemove) return;
+    const { gameId, name } = toRemove;
+    setToRemove(null);
+    try {
+      await removeFromUserList(token, gameId);
+      setGames((prev) => prev.filter((g) => g.gameId !== gameId));
+      notify(`${name} removed from your list.`, 'success');
+    } catch {
+      notify(`Failed to remove ${name}.`, 'error');
+    }
+  };
 
+  // ----- Filter and pagination -----
+
+  const countFor = (option: string) =>
+    option === ALL
+      ? games.length
+      : games.filter((g) => matchStatus(g.status) === option).length;
+
+  const filteredGames =
+    filter === ALL ? games : games.filter((g) => matchStatus(g.status) === filter);
+
+  // Only the current page is rendered, so only those games load their details.
+  const pageCount = Math.max(1, Math.ceil(filteredGames.length / PAGE_SIZE));
+  // If the last page becomes empty, fall back to the new last page.
   const currentPage = Math.min(page, pageCount);
-  const firstIndex = (currentPage - 1) * PAGE_SIZE;
-  const pageGames = games.slice(firstIndex, firstIndex + PAGE_SIZE);
+  const pageGames = filteredGames.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const handlePageChange = (_: React.ChangeEvent<unknown>, value: number) => {
-    setPage(value);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleFilterChange = (option: string) => {
+    setFilter(option);
+    setPage(1);
   };
 
-  const handleRatingChange = async (gameId: number, newRating: number) => {
-    if (!token) return;
-    try {
-      await updateGameRating(token, gameId, newRating);
-      setGames((prev) =>
-        prev.map((g) =>
-          g.gameId === gameId ? { ...g, rating: newRating } : g
-        )
-      );
-    } catch {
-      console.error('Failed to update rating');
-    }
+  const handlePageChange = (_: unknown, newPage: number) => {
+    setPage(newPage);
+    window.scrollTo({ top: 0 });
   };
-
-  const handleStatusChange = async (gameId: number, newStatus: string) => {
-    if (!token) return;
-    try {
-      await updateGameStatus(token, gameId, newStatus);
-      setGames((prev) =>
-        prev.map((g) =>
-          g.gameId === gameId ? { ...g, status: newStatus } : g
-        )
-      );
-    } catch {
-      console.error('Failed to update status');
-    }
-  };
-
-  if (loading) {
-    return (
-      <Box display="flex" justifyContent="center" mt={4}>
-        <CircularProgress sx={{ color: '#a99fd0' }} />
-      </Box>
-    );
-  }
 
   return (
-    <>
-
-    <Box
-        sx={{
-          width: '100%',
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: 1,
-          pt: 2,
-          pr: 3,
-          boxSizing: 'border-box',
-        }}
-      >
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => navigate({ to: '/app' })}
-          sx={{
-            borderColor: 'white',
-            color: 'white',
-            fontSize: { xs: '0.75rem', sm: '0.875rem' },
-            px: { xs: 1.5, sm: 2 },
-            py: { xs: 0.5, sm: 0.75 },
-            minWidth: 'fit-content',
-            whiteSpace: 'nowrap',
-            '&:hover': {
-              borderColor: 'rgba(255, 255, 255, 0.8)',
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
-            },
-          }}
-        >
-          Back To Search
-        </Button>
-
-      </Box>
-    <Box sx={{ maxWidth: 1200, mx: 'auto', p: 3 }}>
-
-      <Typography variant="h5" gutterBottom sx={{ mb: 3 }}>
-        My Game List
+    <Layout>
+      <Typography variant="h4" component="h1" sx={{ mb: 3 }}>
+        My games
       </Typography>
-      
-      {error && (
-        <Typography color="error" sx={{ mb: 2 }}>
-          {error}
-        </Typography>
-      )}
-      
-      {!error && games.length === 0 && (
-        <Typography sx={{ color: 'rgba(255,255,255,0.7)' }}>
-          Your list is empty. Search for games and add them to see them here.
-        </Typography>
+
+      {error && <Alert severity="error">{error}</Alert>}
+
+      {loading &&
+        [1, 2, 3, 4].map((n) => (
+          <Skeleton key={n} variant="rounded" height={118} sx={{ mb: 1.5 }} />
+        ))}
+
+      {!loading && !error && games.length === 0 && (
+        <EmptyState
+          title="Your list is empty"
+          message="Find a game you like and add it to start tracking."
+        >
+          <Button variant="contained" onClick={() => navigate({ to: '/explore' })}>
+            Explore games
+          </Button>
+        </EmptyState>
       )}
 
       {games.length > 0 && (
-        <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.6)', mb: 2 }}>
-          Showing {firstIndex + 1}–{firstIndex + pageGames.length} of {games.length} games
-        </Typography>
+        <>
+          {/* Status filters */}
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
+            {[ALL, ...STATUS_OPTIONS].map((option) => (
+              <Chip
+                key={option}
+                label={`${option} (${countFor(option)})`}
+                color={filter === option ? 'primary' : 'default'}
+                variant={filter === option ? 'filled' : 'outlined'}
+                aria-pressed={filter === option}
+                onClick={() => handleFilterChange(option)}
+              />
+            ))}
+          </Box>
+
+          {filteredGames.length === 0 && (
+            <EmptyState
+              title={`Nothing in "${filter}"`}
+              message="Games you give this status will show up here."
+            />
+          )}
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            {pageGames.map((entry) => (
+              <UserGameItem
+                key={entry.gameId}
+                entry={entry}
+                onRemove={(gameId, name) => setToRemove({ gameId, name })}
+                onRatingChange={handleRatingChange}
+                onStatusChange={handleStatusChange}
+              />
+            ))}
+          </Box>
+
+          <Pager page={currentPage} pageCount={pageCount} onChange={handlePageChange} />
+        </>
       )}
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {pageGames.map((entry) => (
-          <UserGameItem
-            key={entry.gameId}
-            entry={entry}
-            onRemove={handleRemove}
-            onRatingChange={handleRatingChange}
-            onStatusChange={handleStatusChange}
-          />
-        ))}
-      </Box>
-
-      {/* Page controls (hidden automatically when everything fits on one page) */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-        <Pager page={currentPage} pageCount={pageCount} onChange={handlePageChange} />
-      </Box>
-    </Box>
-    </>
-  );
-  
-};
-
-const UserGameItem = ({
-  entry,
-  onRemove,
-  onRatingChange,
-  onStatusChange
-}: {
-  entry: UserGameEntry;
-  onRemove: (gameId: number) => void;
-  onRatingChange: (gameId: number, rating: number) => void;
-  onStatusChange: (gameId: number, status: string) => void;
-}) => {
-  const [game, setGame] = useState<Game | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    const fetch = async () => {
-      try {
-        const g = await searchGameById(entry.gameId);
-        if (mounted) setGame(g);
-      } catch {
-        if (mounted) setGame(null);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    fetch();
-    return () => {
-      mounted = false;
-    };
-  }, [entry.gameId]);
-
-  if (loading) {
-    return (
-      <Card
-        variant="outlined"
-        sx={{
-          backgroundColor: '#1e1e1e',
-          color: 'white',
-          borderRadius: 2,
-          border: '1px solid #333',
-          p: 2
-        }}
+      {/* Closes instantly so the game's name doesn't vanish mid-fade */}
+      <Dialog
+        open={toRemove !== null}
+        onClose={() => setToRemove(null)}
+        transitionDuration={{ exit: 0 }}
       >
-        <Typography>Loading...</Typography>
-      </Card>
-    );
-  }
-
-  return (
-    <Card
-  variant="outlined"
-  sx={{
-    backgroundColor: '#121012',
-    color: 'white',
-    borderRadius: 2,
-    border: '1px solid #333',
-  }}
->
-  <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-    <Box sx={{ 
-      display: 'flex', 
-      alignItems: { xs: 'flex-start', sm: 'center' },
-      gap: { xs: 2, sm: 3 },
-      flexDirection: { xs: 'column', sm: 'row' }
-    }}>
-      {/* Game Image and Title Container - Mobile Layout */}
-      <Box sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: { xs: 2, sm: 3 },
-        width: { xs: '100%', sm: 'auto' },
-        flex: { xs: 'none', sm: 1 },
-        minWidth: { xs: 'auto', sm: 0 }
-      }}>
-        {/* Game Image */}
-        <Box
-          component="img"
-          src={game?.cover?.url}
-          alt={game?.name}
-          sx={{
-            width: { xs: 60, sm: 80 },
-            height: { xs: 60, sm: 80 },
-            borderRadius: 1,
-            objectFit: 'cover',
-            backgroundColor: '#2a2a2a',
-            flexShrink: 0
-          }}
-        />
-
-        {/* Game Title */}
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              fontWeight: 'bold',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              fontSize: { xs: '1.1rem', sm: '1.25rem' }
-            }}
-          >
-            {game?.name ?? 'Unknown Game'}
-          </Typography>
-        </Box>
-      </Box>
-
-      {/* Status and Rating Dropdowns - Stack on mobile */}
-      <Box sx={{ 
-        display: 'flex', 
-        gap: { xs: 1.5, sm: 3 },
-        flexShrink: 0,
-        width: { xs: '100%', sm: 'auto' },
-        flexDirection: { xs: 'column', sm: 'row' },
-        alignItems: { xs: 'stretch', sm: 'center', md:'center' }
-      }}>
-        {/* Controls Row - Horizontal on mobile for dropdowns */}
-        <Box sx={{
-          display: 'flex',
-          gap: { xs: 1.5, sm: 3 },
-          width: { xs: '100%', sm: 'auto' },
-          alignItems: 'center'
-        }}>
-          <Box sx={{ 
-            minWidth: { xs: 'auto', sm: 120 },
-            flex: { xs: 1, sm: 'none' }
-          }}>
-            <StatusDropdown
-              value={entry.status}
-              onChange={(status) => onStatusChange(entry.gameId, status)}
-            />
-          </Box>
-
-          <Box sx={{ 
-            minWidth: { xs: 'auto', sm: 100 },
-            flex: { xs: 1, sm: 'none' }
-          }}>
-            <RatingDropdown
-              value={entry.rating ?? 0}
-              onChange={(rating) => onRatingChange(entry.gameId, rating)}
-              labelId={`rating-${entry.gameId}`}
-            />
-          </Box>
-        </Box>
-
-        {/* Remove Button - Full width on mobile */}
-        <Button
-          onClick={() => onRemove(entry.gameId)}
-          variant="outlined"
-          sx={{
-            height: { xs: 44, sm: 36 },
-            minWidth: { xs: 'auto', sm: 80 },
-            width: { xs: '100%', sm: 'auto' },
-            color: 'error.main',
-            borderColor: 'error.main',
-            fontWeight: 500,
-            textTransform: 'none',
-            fontSize: { xs: '0.9rem', sm: '0.875rem' },
-            py: { xs: 1, sm: 0.5 }
-          }}
-        >
-          Remove
-        </Button>
-      </Box>
-    </Box>
-  </CardContent>
-</Card>
-
+        <DialogTitle>Remove this game?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {toRemove?.name} will leave your list, along with its status and rating.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setToRemove(null)}>Cancel</Button>
+          <Button color="error" onClick={handleConfirmRemove}>Remove</Button>
+        </DialogActions>
+      </Dialog>
+    </Layout>
   );
 };
 

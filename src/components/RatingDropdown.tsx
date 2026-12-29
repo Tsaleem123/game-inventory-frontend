@@ -1,46 +1,28 @@
-import { FormControl, InputLabel, MenuItem, Select } from '@mui/material'
+import { MenuItem, TextField } from '@mui/material';
 
-/**
- * Props interface for the RatingDropdown component
- */
-interface RatingDropdownProps {
-  /** Current rating value (1-10) */
-  value: number
-  /** Callback function triggered when rating changes */
-  onChange: (value: number) => void
-  /** Optional label ID for accessibility and form association */
-  labelId?: string
+interface Props {
+  /** 1-10, or 0 when the game has not been rated yet */
+  value: number;
+  onChange: (value: number) => void;
 }
 
-/**
- * RatingDropdown component that renders a dropdown selector for rating values
- * Provides a 1-10 rating scale in a Material UI Select component
- * Features outlined styling, compact size, and proper accessibility labels
- */
-const RatingDropdown = ({ value, onChange, labelId }: RatingDropdownProps) => {
-  return (
-    <FormControl variant="outlined" size="small" sx={{ minWidth: 120, mr: 2 }}>
-      {/* Label for the dropdown */}
-      <InputLabel id={labelId}>Rating</InputLabel>
-      
-      {/* Rating selection dropdown */}
-      <Select
-        labelId={labelId}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))} // Convert string to number
-        label="Rating"
-        // White dropdown arrow so it's visible against the dark background
-        sx={{ '& .MuiSelect-icon': { color: 'white' } }}
-      >
-        {/* Generate rating options from 1 to 10 */}
-        {[...Array(10)].map((_, i) => (
-          <MenuItem key={i + 1} value={i + 1}>
-            {i + 1}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  )
-}
+/** Dropdown for the user's own 1-10 rating. */
+const RatingDropdown = ({ value, onChange }: Props) => (
+  <TextField
+    select
+    fullWidth
+    size="small"
+    label="Rating"
+    value={value}
+    onChange={(e) => onChange(Number(e.target.value))}
+  >
+    <MenuItem value={0}>Not rated</MenuItem>
+    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((rating) => (
+      <MenuItem key={rating} value={rating}>
+        {rating} / 10
+      </MenuItem>
+    ))}
+  </TextField>
+);
 
-export default RatingDropdown
+export default RatingDropdown;

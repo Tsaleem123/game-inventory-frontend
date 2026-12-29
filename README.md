@@ -4,51 +4,71 @@ A web app for finding video games and tracking the ones you play. Search for gam
 
 Built with React, TypeScript and Vite.
 
-## Run it on your computer
+**Jump to:** [Windows setup](#windows-setup) | [Mac setup](#mac-setup) | [Using the app](#using-the-app)
 
 **Set up the [backend](https://github.com/Tsaleem123/game-inventory-backend#readme) first** and leave it running. The app needs it for everything.
 
-Then open a second window, using **Command Prompt** on Windows or **Terminal** on Mac.
+## Windows setup
+
+Type the commands into a new **Command Prompt** window.
 
 ### 1. Install Node.js
 
-Download the **LTS** version from [nodejs.org](https://nodejs.org/) and install it with the default options. Open a new Command Prompt or Terminal window afterwards.
-
-You already have Git from the backend setup.
+Download the **LTS** version from [nodejs.org](https://nodejs.org/) and install it with the default options. Open a new Command Prompt window afterwards.
 
 ### 2. Download the app
 
-```
+```bat
 git clone https://github.com/Tsaleem123/game-inventory-frontend.git
 cd game-inventory-frontend
 npm install
-```
-
-### 3. Create the settings file
-
-**Windows**
-```bat
 copy .env.example .env
 ```
 
-**Mac**
-```bash
-cp .env.example .env
-```
+The last line creates your settings file. You don't need to edit it.
 
-You don't need to edit it. It already points to the backend on your computer.
+### 3. Start the app
 
-### 4. Start the app
-
-```
+```bat
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173) in your browser.
+Open [localhost:5173](http://localhost:5173) in your browser. Press **Ctrl + C** to stop the app.
+
+**Next time:** start the backend, then run `npm run dev` in the `game-inventory-frontend` folder.
+
+## Mac setup
+
+Type the commands into a new **Terminal** window.
+
+### 1. Install Node.js
+
+Download the **LTS** version from [nodejs.org](https://nodejs.org/) and install it with the default options. Open a new Terminal window afterwards.
+
+### 2. Download the app
+
+```bash
+git clone https://github.com/Tsaleem123/game-inventory-frontend.git
+cd game-inventory-frontend
+npm install
+cp .env.example .env
+```
+
+The last line creates your settings file. You don't need to edit it.
+
+### 3. Start the app
+
+```bash
+npm run dev
+```
+
+Open [localhost:5173](http://localhost:5173) in your browser. Press **Ctrl + C** to stop the app.
+
+**Next time:** start the backend, then run `npm run dev` in the `game-inventory-frontend` folder.
 
 ## Using the app
 
-Click **Continue as Guest** to search and explore right away.
+Click **Continue as Guest** and search for `zelda`. If games show up, everything is working. If not, check your IGDB keys and that the backend is still running.
 
 To save games, create an account:
 
@@ -57,9 +77,3 @@ To save games, create an account:
 3. Log in. Your saved games are under **View My Games**.
 
 If you set up real email in the backend, the link goes to your inbox instead.
-
-## Starting it again later
-
-Start the backend, then run `npm run dev` in the `game-inventory-frontend` folder.
-
-Press **Ctrl + C** to stop the app.
